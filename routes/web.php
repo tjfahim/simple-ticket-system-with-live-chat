@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +12,9 @@ Route::middleware('api')->prefix('api')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/conversations', [MessageController::class, 'conversationList']);
+    Route::get('/tickets/{ticket}/messages', [MessageController::class, 'messages']);
+    Route::post('/tickets/{ticket}/messages', [MessageController::class, 'sendMessage']);
 
         Route::get('/admin', function () {
             return response()->json(['message' => 'Welcome Admin']);

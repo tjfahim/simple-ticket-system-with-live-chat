@@ -13,9 +13,17 @@
           <router-link to="/tickets" class="nav-link text-white">Tickets</router-link>
         </li>
 
+        <li v-if="role !== 'admin'" class="nav-item mb-2">
+          <router-link to="/conversations" class="nav-link text-white">Conversations</router-link>
+        </li>
+
         <!-- Admin Links -->
         <li v-if="role === 'admin'" class="nav-item mb-2">
           <router-link to="/admin/tickets" class="nav-link text-white">Admin Tickets</router-link>
+        </li>
+
+        <li v-if="role === 'admin'" class="nav-item mb-2">
+          <router-link to="/admin/conversations" class="nav-link text-white">Conversations</router-link>
         </li>
       </ul>
     </nav>
@@ -54,6 +62,7 @@ export default {
     logout() {
       localStorage.removeItem("token");
       localStorage.removeItem("role");
+      localStorage.removeItem("user");
       this.$router.push("/login");
     }
   }

@@ -1,13 +1,12 @@
 <template>
   <div class="d-flex vh-100">
 
-
     <!-- Main content -->
     <div class="flex-grow-1 d-flex flex-column">
 
-
       <!-- Content -->
       <main class="p-4 flex-grow-1 bg-light overflow-auto">
+
         <!-- Create Ticket -->
         <div class="card mb-4 p-3 shadow-sm">
           <h5>Create Ticket</h5>
@@ -57,7 +56,7 @@
             <h6>Comments</h6>
             <div v-for="comment in ticket.comments" :key="comment.id" class="border rounded p-2 mb-1 d-flex justify-content-between align-items-center">
               <div>
-                <strong>{{ comment.user.name }}:</strong> {{ comment.comment }}
+                <strong>{{ comment.user?.name || 'N/A' }}:</strong> {{ comment.comment }}
               </div>
               <button v-if="comment.user_id === user.id" @click="deleteComment(ticket.id, comment.id)" class="btn btn-sm btn-outline-danger">x</button>
             </div>
@@ -66,6 +65,24 @@
               <button type="submit" class="btn btn-sm btn-success mt-1">Add Comment</button>
             </form>
           </div>
+
+          <!-- Send Message to Admin -->
+<div class="mt-3">
+  <button class="btn btn-sm btn-primary" @click="openMessagePopup(ticket.id)">
+    Send Message to Admin
+  </button>
+
+  <!-- Popup -->
+  <div v-if="popupVisible[ticket.id]" class="message-popup border rounded p-3 mt-2 bg-white shadow-sm">
+    <h6>Send Message</h6>
+    <textarea v-model="popupMessage[ticket.id]" class="form-control mb-2" placeholder="Type your message..." rows="3"></textarea>
+    <div class="d-flex justify-content-end">
+      <button class="btn btn-secondary btn-sm me-2" @click="closeMessagePopup(ticket.id)">Cancel</button>
+      <button class="btn btn-success btn-sm" @click="submitMessage(ticket.id)">Send</button>
+    </div>
+  </div>
+</div>
+
         </div>
 
         <!-- Edit Ticket Modal -->
@@ -117,7 +134,12 @@ export default {
       editingTicket: null,
       file: null,
       errors: {},
-      user: JSON.parse(localStorage.getItem('user') || '{}') // store user info after login
+      user: JSON.parse(localStorage.getItem('user') || '{}'),
+      chatVisible: {}, // show/hide chat per ticket
+      messages: {}, // messages per ticket
+      newMessage: {}, // new message per ticket
+      popupVisible: {},     // controls popup per ticket
+      popupMessage: {},  
     };
   },
   mounted() {
@@ -128,14 +150,45 @@ export default {
       const res = await axios.get("/api/tickets", {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
+
       this.tickets = res.data;
       this.tickets.forEach(ticket => {
         this.commentText[ticket.id] = '';
+        this.chatVisible[ticket.id] = false;
+        this.messages[ticket.id] = [];
+        this.newMessage[ticket.id] = '';
       });
     },
+      openMessagePopup(ticketId) {
+    this.popupVisible[ticketId] = true;
+    this.popupMessage[ticketId] = '';
+  },
+
+  closeMessagePopup(ticketId) {
+    this.popupVisible[ticketId] = false;
+  },
     handleFileUpload(event) {
       this.file = event.target.files[0];
     },
+    async submitMessage(ticketId) {
+    const msg = this.popupMessage[ticketId];
+    if (!msg) return;
+
+    try {
+      const res = await axios.post(`/api/tickets/${ticketId}/messages`, { message: msg }, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+      });
+
+      this.popupVisible[ticketId] = false;       // close popup
+      this.popupMessage[ticketId] = '';           // clear
+      this.$router.push({                          // redirect to conversation/chat page
+        name: 'ChatPage',
+        params: { ticketId }
+      });
+    } catch (error) {
+      console.error(error);
+    }
+  },
     async createTicket() {
       const formData = new FormData();
       formData.append('subject', this.newTicket.subject);
@@ -161,12 +214,8 @@ export default {
         }
       }
     },
-    editTicket(ticket) {
-      this.editingTicket = { ...ticket };
-    },
-    cancelEdit() {
-      this.editingTicket = null;
-    },
+    editTicket(ticket) { this.editingTicket = { ...ticket }; },
+    cancelEdit() { this.editingTicket = null; },
     async updateTicket() {
       await axios.put(`/api/tickets/${this.editingTicket.id}`, this.editingTicket, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
@@ -197,6 +246,17 @@ export default {
       });
       this.fetchTickets();
     },
+    async sendMessage(ticketId) {
+      const msg = this.newMessage[ticketId];
+      if (!msg) return;
+
+      const res = await axios.post(`/api/tickets/${ticketId}/messages`, { message: msg }, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+      });
+
+      this.messages[ticketId].push(res.data);
+      this.newMessage[ticketId] = '';
+    },
     async logout() {
       try {
         await axios.post('/api/logout', {}, {
@@ -212,10 +272,6 @@ export default {
 </script>
 
 <style scoped>
-.card {
-  border-radius: 10px;
-}
-.modal {
-  background: rgba(0,0,0,0.5);
-}
+.card { border-radius: 10px; }
+.modal { background: rgba(0,0,0,0.5); }
 </style>

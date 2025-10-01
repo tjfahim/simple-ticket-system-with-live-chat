@@ -4,7 +4,9 @@ import Login from "./pages/Login.vue";
 import Register from "./pages/Register.vue";
 import Dashboard from "./pages/Dashboard.vue";
 import Tickets from "./pages/ticket/Tickets.vue";
-import AdminTickets from "./pages/admin/AdminTickets.vue"; // ✅ Import admin page
+import AdminTickets from "./pages/admin/AdminTickets.vue";
+import ConversationList from "./pages/message/ConversationList.vue";
+import ChatPage from "./pages/message/ChatPage.vue";
 
 const routes = [
   {
@@ -21,7 +23,7 @@ const routes = [
   },
   {
     path: "/",
-    component: Layout, // 👈 Layout wrapper
+    component: Layout, // Layout wrapper
     meta: { requiresAuth: true },
     children: [
       {
@@ -34,17 +36,42 @@ const routes = [
         path: "tickets",
         name: "Tickets",
         component: Tickets,
-        meta: { title: "Tickets", role: "customer" }, // only customers
+        meta: { title: "Tickets", role: "customer" },
       },
       {
         path: "admin/tickets",
         name: "AdminTickets",
         component: AdminTickets,
-        meta: { title: "Admin Tickets", role: "admin" }, // ✅ admin only
+        meta: { title: "Admin Tickets", role: "admin" },
+      },
+      {
+        path: "conversations",
+        name: "ConversationList",
+        component: ConversationList,
+        meta: { title: "Conversations", role: "customer" }, 
+      },
+  {
+    path: "/tickets/:ticketId/chat",
+    name: "ChatPage",
+    component: ChatPage,
+    props: true,
+  },
+      {
+        path: "admin/conversations",
+        name: "AdminConversationList",
+        component: ConversationList,
+        meta: { title: "All Conversations", role: "admin" },
+      },
+      {
+        path: "admin/chat/:ticketId",
+        name: "AdminChatPage",
+        component: ChatPage,
+        props: true,
+        meta: { title: "Admin Chat", role: "admin" },
+        
       },
     ],
   },
-  // fallback: redirect unknown paths to login
   {
     path: "/:pathMatch(.*)*",
     redirect: "/login",
@@ -75,10 +102,13 @@ router.beforeEach((to, from, next) => {
     return;
   }
 
-  // ✅ Role-based protection
+  // Role-based protection
   if (to.meta.role && role !== to.meta.role) {
-    // If user tries to access admin page without admin role
-    next("/dashboard");
+    if (role === "admin") {
+      next("/dashboard");
+    } else {
+      next("/tickets");
+    }
     return;
   }
 
