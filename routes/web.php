@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\TicketController;
 use Illuminate\Support\Facades\Route;
 
 // API routes
@@ -19,15 +20,17 @@ Route::middleware('api')->prefix('api')->group(function () {
             return response()->json(['message' => 'Welcome Customer']);
         })->middleware('role:customer');
             // Tickets
-        Route::get('/tickets', [TicketController::class, 'index']); // List tickets
-        Route::post('/tickets', [TicketController::class, 'store']); // Create
-        Route::get('/tickets/{ticket}', [TicketController::class, 'show']); // View
-        Route::put('/tickets/{ticket}', [TicketController::class, 'update']); // Update
-        Route::delete('/tickets/{ticket}', [TicketController::class, 'destroy']); // Delete
+        Route::get('/tickets', [TicketController::class, 'index']);
+        Route::post('/tickets', [TicketController::class, 'store']);
+        Route::get('/tickets/{ticket}', [TicketController::class, 'show']);
+        Route::put('/tickets/{ticket}', [TicketController::class, 'update']);
+        Route::delete('/tickets/{ticket}', [TicketController::class, 'destroy']);
 
-        // Comments
-        Route::get('/tickets/{ticket}/comments', [CommentController::class, 'index']);
-        Route::post('/tickets/{ticket}/comments', [CommentController::class, 'store']);
+            // Comments
+        Route::get('/tickets/{ticket}/comments', [TicketController::class, 'comments']);
+        Route::post('/tickets/{ticket}/comments', [TicketController::class, 'addComment']);
+        Route::delete('/tickets/{ticket}/comments/{comment}', [TicketController::class, 'deleteComment']);
+
     });
 });
 
